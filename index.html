@@ -170,6 +170,7 @@ function pintar() {
 
 ["q", "marca", "pack"].forEach(id => $(id).addEventListener("input", pintar));
 pintar();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
