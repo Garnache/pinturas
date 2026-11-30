@@ -1,4 +1,4 @@
-const CACHE = "pinturas-v1";
+const CACHE = "pinturas-v2";
 const ARCHIVOS = ["./", "./index.html"];
 
 self.addEventListener("install", e => {
