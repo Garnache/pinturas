@@ -20,7 +20,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method!== "GET") return;
   if (new URL(e.request.url).origin!== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-store" })
       .then(r => {
         const copia = r.clone();
         caches.open(CACHE).then(c => c.put(e.request, copia));
