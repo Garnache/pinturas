@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pinturas">
+<meta name="theme-color" content="#1f2937">
+<title>Pinturas</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f3f4f6;color:#111827}
+  header{position:sticky;top:0;background:#1f2937;color:#fff;padding:12px 12px 8px;
+         padding-top:max(12px,env(safe-area-inset-top));z-index:10}
+  h1{margin:0 0 8px;font-size:20px}
+  input,select{width:100%;font-size:16px;padding:10px;border:0;border-radius:10px;background:#fff;color:#111827}
+  .row{display:flex;gap:8px;margin-top:8px}
+  #cnt{font-size:13px;opacity:.8;margin-top:8px}
+  main{padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .card{display:flex;gap:12px;background:#fff;border-radius:12px;padding:10px;margin-bottom:8px;
+        box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .sw{flex:0 0 52px;height:52px;border-radius:10px;border:1px solid rgba(0,0,0,.2)}
+  .info{flex:1;min-width:0}
+  .es{font-weight:600}
+  .en{font-size:14px;color:#4b5563}
+  .meta{font-size:12px;color:#6b7280;margin-top:3px}
+  .pack{display:inline-block;font-size:12px;background:#e0e7ff;color:#3730a3;
+        border-radius:20px;padding:2px 8px;margin-top:5px}
+  a.ver{display:inline-block;margin:5px 0 0 8px;font-size:13px;color:#2563eb;text-decoration:none}
+  .vacio{text-align:center;color:#6b7280;margin-top:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎨 Pinturas</h1>
+  <input id="q" type="search" placeholder="Buscar nombre, referencia, serie…" autocomplete="off">
+  <div class="row">
+    <select id="marca"></select>
+    <select id="pack"></select>
+  </div>
+  <div id="cnt"></div>
+</header>
+<main id="lista"></main>
+
+<script>
+// ===== DATOS: pega aquí las líneas copiadas de Excel (entre las dos comillas invertidas) =====
+const DATOS = `
+AK|AK11001|3Gen Pintura Acrílica|Intenso|#FFFFFF|Blanco|White||https://ak-interactive.com/es/producto/white-intense/
+AK|AK11003|3Gen Pintura Acrílica|Estándar|#E5E5E5|Gris Blanco|White Grey||https://ak-interactive.com/es/producto/white-grey-standard/
+AK|AK11027|3Gen Pintura Acrílica|Estándar|#1D1D1B|Negro Goma|Rubber Black||https://ak-interactive.com/es/producto/rubber-black-standard/
+AK|AK11029|3Gen Pintura Acrílica|Intenso|#010302|Negro|Black||https://ak-interactive.com/es/producto/black-intense/
+AK|AK11044|3Gen Pintura Acrílica|Estándar|#FCC11F|Amarillo|Yellow||https://ak-interactive.com/es/producto/yellow-standard/
+AK|AK11050|3Gen Pintura Acrílica|Estándar|#FBE6D5|Carne Clara|Light Flesh||https://ak-interactive.com/es/producto/light-flesh-standard/
+AK|AK11078|3Gen Pintura Acrílica|Estándar|#EB5731|Naranja Medio|Medium Orange||https://ak-interactive.com/es/producto/medium-orange-standard/
+AK|AK11087|3Gen Pintura Acrílica|Estándar|#CF3B27|Rojo Escarlata|Scarlet Red||https://ak-interactive.com/es/producto/scarlet-red-standard/
+AK|AK11091|3Gen Pintura Acrílica|Estándar|#A7371F|Carmín|Carmine||https://ak-interactive.com/es/producto/carmine-standard/
+AK|AK11106|3Gen Pintura Acrílica|Estándar|#633212|Marrón Caoba|Mahogany Brown||https://ak-interactive.com/es/producto/mahogany-brown-standard/
+AK|AK11116|3Gen Pintura Acrílica|Estándar|#C29252|Amarillo Tan|Tan Yellow||https://ak-interactive.com/es/producto/tan-yellow-standard/
+AK|AK11119|3Gen Pintura Acrílica|Estándar|#956743|Corcho|Cork||https://ak-interactive.com/es/producto/cork-standard/
+AK|AK11144|3Gen Pintura Acrílica|Estándar|#006452|Esmeralda|Emerald||https://ak-interactive.com/es/producto/emerald-standard/
+AK|AK11172|3Gen Pintura Acrílica|Estándar|#026372|Turquesa Arcaico|Archaic Turquoise||https://ak-interactive.com/es/producto/archaic-turquoise-standard/
+AK|AK11186|3Gen Pintura Acrílica|Estándar|#173442|Azul Prusiano Claro|Light Prussian Blue||https://ak-interactive.com/es/producto/light-prussian-blue-standard/
+AK|AK11189|3Gen Pintura Acrílica|Estándar|#0A202E|Azul Prusiano Oscuro|Dark Prussian Blue||https://ak-interactive.com/es/producto/dark-prussian-blue-standard/
+AK|AK11190|3Gen Pintura Acrílica|Estándar|#0B1C16|Azul Mar Oscuro|Dark Sea Blue||https://ak-interactive.com/es/producto/dark-sea-blue-standard/
+AK|AK11210|3Gen Pintura Acrílica|Metálico|#9F9F9F|Acero Natural|Natural Steel||https://ak-interactive.com/es/producto/natural-steel-metallic/
+AK|AK11270|3Gen Pintura Acrílica|Color Punch|#21152D|Púrpura Negro|Black Purple||https://ak-interactive.com/es/producto/black-purple-color-punch/
+AK|AK11272|3Gen Pintura Acrílica|Color Punch|#3B1637|Sangre de Dragón|Dragon Blood||https://ak-interactive.com/es/producto/dragon-blood-color-punch/
+AK|AK11276|3Gen Pintura Acrílica|Color Punch|#26151B|Sombra Afro|Afro Shadow||https://ak-interactive.com/es/producto/afro-shadow-color-punch/
+AK|AK11401|3Gen Pintura Acrílica|Figuras|#613E2B|Carne Base|Base Flesh|Flesh and Skin|https://ak-interactive.com/es/producto/base-flesh-figures/
+AK|AK11402|3Gen Pintura Acrílica|Figuras|#AA7D66|Carne Clara|Light Flesh|Flesh and Skin|https://ak-interactive.com/es/producto/light-flesh-figures/
+AK|AK11403|3Gen Pintura Acrílica|Figuras|#F9C39F|Carne Brillante|Highlight Flesh|Flesh and Skin|https://ak-interactive.com/es/producto/highlight-flesh-figures/
+AK|AK11404|3Gen Pintura Acrílica|Figuras|#713127|Carne Sombría|Shadow Flesh|Flesh and Skin|https://ak-interactive.com/es/producto/shadow-flesh-figures/
+AK|AK11405|3Gen Pintura Acrílica|Figuras|#3C251F|Carne Sombra Oscura|Dark Sadow Flesh|Flesh and Skin|https://ak-interactive.com/es/producto/dark-shadow-flesh-figures/
+AK|AK11406|3Gen Pintura Acrílica|Figuras|#2B140C|Negro Rojizo|Reddish Black|Flesh and Skin|https://ak-interactive.com/es/producto/reddish-black-figures/
+AK|AK17002|3Gen Pintura Acrílica|Color Quick Gen|#F0A9CB|Carne Rosa|Pink Flesh||https://ak-interactive.com/es/producto/pink-flesh-quick-gen-color/
+AK|AK17032|3Gen Pintura Acrílica|Color Quick Gen|#F9B578|Carne Enana|Dwarf Flesh||https://ak-interactive.com/es/producto/dwarf-flesh-quick-gen-color/
+AK|AK17036|3Gen Pintura Acrílica|Color Quick Gen|#E27B5A|Carne Viva|Vivid Flesh||https://ak-interactive.com/es/producto/vivid-flesh-quick-gen-color/
+AK|AK17053|3Gen Pintura Acrílica|Color Quick Gen|#381B0D|Cuero|Leather||https://ak-interactive.com/es/producto/leather-quick-gen-color/
+AK|AK17054|3Gen Pintura Acrílica|Color Quick Gen|#8E4D17|Marrón Anaranjado|Orange Brown||https://ak-interactive.com/es/producto/orange-brown-quick-gen-color/
+AK|AK17055|3Gen Pintura Acrílica|Color Quick Gen|#B1A956|Blanco Pútrido|Putrid Wite||https://ak-interactive.com/es/producto/putrid-white-quick-gen-color/
+Vallejo|70.764|Model Color||#937626|Amarillo Militar|Military Yellow||https://acrylicosvallejo.com/producto/modelismo/model-color-2/amarillo-militar-70764/
+Vallejo|70.803|Model Color||#9C6560|Rosa Marrón|Brown Rose|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/rosa-marron-70803/
+Vallejo|70.815|Model Color||#E9AC8D|Carne Base|Basic Skin Tone|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/carne-base-70815/
+Vallejo|70.821|Model Color||#796950|Beige Alemán WWII|German Beige WWII||https://acrylicosvallejo.com/producto/modelismo/model-color-2/beige-aleman-wwii-70821/
+Vallejo|70.835|Model Color||#E28F7D|Rosa Salmón|Salmon Rose|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/rosa-salmon-70835/
+Vallejo|70.836|Model Color||#696363|Gris Londres|London Grey||https://acrylicosvallejo.com/producto/modelismo/model-color-2/gris-londres-70836/
+Vallejo|70.845|Model Color||#ED9646|Carne Dorada|Sunny Skin Tone|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/carne-dorada-70845/
+Vallejo|70.856|Model Color||#AA793E|Ocre Marrón|Ochre Brown||https://acrylicosvallejo.com/producto/modelismo/model-color-2/ocre-marron-70856/
+Vallejo|70.858|Model Color||#EDD072|Amarillo Hielo|Ice Yellow||https://acrylicosvallejo.com/producto/modelismo/model-color-2/amarillo-hielo-70858/
+Vallejo|70.859|Model Color||#552F2C|Rojo Negro|Black Red||https://acrylicosvallejo.com/producto/modelismo/model-color-2/rojo-negro-70859/
+Vallejo|70.860|Model Color||#B07940|Carne Medio|Medium Flesh Tone|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/carne-medio-70860/
+Vallejo|70.864|Model Color||#535258|Acero Natural|Natural Steel||https://acrylicosvallejo.com/producto/modelismo/model-color-2/acero-natural-70864/
+Vallejo|70.867|Model Color||#424345|Azul Gris Oscuro|Dark Blue Grey||https://acrylicosvallejo.com/producto/modelismo/model-color-2/azul-gris-oscuro-70867/
+Vallejo|70.872|Model Color||#58443D|Marrón Chocolate|Chocolate Brown||https://acrylicosvallejo.com/producto/modelismo/model-color-2/marron-chocolate-70872/
+Vallejo|70.878|Model Color||#55371D|Oro Viejo|Old Gold||https://acrylicosvallejo.com/producto/modelismo/model-color-2/oro-viejo-70878/
+Vallejo|70.907|Model Color||#A7B6B3|Azul Gris Claro|Pale Grey Blue||https://acrylicosvallejo.com/producto/modelismo/model-color-2/azul-gris-claro-70907/
+Vallejo|70.927|Model Color||#D3933B|Carne Oscura|Dark Flesh|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/carne-oscura-70927/
+Vallejo|70.928|Model Color||#F3D4B8|Carne Clara|Light Flesh|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/carne-clara-70928/
+Vallejo|70.950|Model Color||#231D1D|Negro|Black||https://acrylicosvallejo.com/producto/modelismo/model-color-2/negro-70950/
+Vallejo|70.955|Model Color||#DF9A59|Carne Mate|Flat Flesh|Face & Skin Tones|https://acrylicosvallejo.com/producto/modelismo/model-color-2/carne-mate-70955/
+Vallejo|70.981|Model Color||#AC6339|Marrón Naranja|Orange Brown||https://acrylicosvallejo.com/producto/modelismo/model-color-2/marron-naranja-70981/
+Vallejo|70.998|Model Color||#533C1D|Bronce|Bronze||https://acrylicosvallejo.com/producto/modelismo/model-color-2/bronce-70998/
+Vallejo|72.010|Game Color||#AA1F18|Rojo Sanguina|Bloody Red||https://acrylicosvallejo.com/producto/modelismo/game-color/rojo-sanguina-72010/
+Vallejo|72.011|Game Color||#611716|Rojo Visceral|Gory Red||https://acrylicosvallejo.com/producto/modelismo/game-color/rojo-visceral-72011/
+Vallejo|72.024|Game Color||#004145|Halcón Milenario|Turquoise|Turquoise Color Set|https://acrylicosvallejo.com/producto/modelismo/game-color/halcon-milenario-72024/
+Vallejo|72.026|Game Color||#004938|Verde Jade|Jade Green||https://acrylicosvallejo.com/producto/modelismo/game-color/verde-jade-72026/
+Vallejo|72.027|Game Color||#003427|Verde Casposo|Scuvy Green||https://acrylicosvallejo.com/producto/modelismo/game-color/verde-casposo-72027/
+Vallejo|72.029|Game Color||#3B5B32|Verde Asqueroso|Slick Green||https://acrylicosvallejo.com/producto/modelismo/game-color/verde-asqueroso-72029/
+Vallejo|72.036|Game Color||#985B1C|Marrón Bronceado|Bronze Brown||https://acrylicosvallejo.com/producto/modelismo/game-color/marron-bronceado-72036/
+Vallejo|72.054|Game Color|Metallic|#D3D3D3|Gris Metalizado Oscuro|Dark Gunmetal||https://acrylicosvallejo.com/producto/modelismo/game-color/gris-metalizado-oscuro-72054/
+Vallejo|72.096|Game Color||#86C7A9|Verdín|Verdigris|Turquoise Color Set|https://acrylicosvallejo.com/producto/modelismo/game-color/verdin-72096/
+Vallejo|72.119|Game Color||#007473|Aguamarina|Aquamarine|Turquoise Color Set|https://acrylicosvallejo.com/producto/modelismo/game-color/aguamarina-72119/
+Vallejo|72.120|Game Color||#132533|Turquesa Abisal|Abyssal Turquoise|Turquoise Color Set|https://acrylicosvallejo.com/producto/modelismo/game-color/turquesa-abisal-72120/
+Vallejo|72.121|Game Color||#5BB889|Verde Espectral|Ghost Green||https://acrylicosvallejo.com/producto/modelismo/game-color/verde-espectral-72121/
+Vallejo|72.602|Game Color|Special FX|#913B2E|Sangre Espesa|Thick Blood||https://acrylicosvallejo.com/producto/modelismo/game-color/sangre-espesa-72602/
+Vallejo|72.609|Game Color|Special FX|#836C64|Óxido|Rust||https://acrylicosvallejo.com/producto/modelismo/game-color/oxido-72609/
+Vallejo|77.119|True Metallic Metal|Light|#B1A269|Metal Envejecido|Aged Metal||https://acrylicosvallejo.com/producto/modelismo/metal-envejecido-77119/
+Vallejo|77.139|True Metallic Metal|Base|#574E25|Metal Envejecido|Aged Metal||https://acrylicosvallejo.com/producto/modelismo/metal-envejecido-77139/
+Vallejo|77.159|True Metallic Metal|Shade|#45420D|Metal Envejecido|Aged Metal||https://acrylicosvallejo.com/producto/modelismo/metal-envejecido-77159/
+Vallejo|77.179|True Metallic Metal|Airbrush|#584F26|Metal Envejecido|Aged Metal||https://acrylicosvallejo.com/producto/modelismo/metal-envejecido-77179/
+Liquitex|292|Tinta Acrílica|Set Essentials|#B52024|Naftol Carmesí|Naphthol Crimson||https://eu.liquitex.com/products/acrylic-ink-set-6x30ml-essentials?_pos=4&_psq=acrylic+ink&_psid=3b34be110&_ss=e
+Liquitex|316|Tinta Acrílica|Set Essentials|#242C6B|Azul Ftalo Sombra Verde|Phthalocyanine Blue Green Shade||https://eu.liquitex.com/products/acrylic-ink-set-6x30ml-essentials?_pos=4&_psq=acrylic+ink&_psid=3b34be110&_ss=e
+Liquitex|333|Tinta Acrílica|Set Essentials|#1C1814|Tierra Sombra Natural Transparente|Transparent Raw Umber||https://eu.liquitex.com/products/acrylic-ink-set-6x30ml-essentials?_pos=4&_psq=acrylic+ink&_psid=3b34be110&_ss=e
+Liquitex|337|Tinta Acrílica|Set Essentials|#0B0D11|Negro Carbón|Carbon Black||https://eu.liquitex.com/products/acrylic-ink-set-6x30ml-essentials?_pos=4&_psq=acrylic+ink&_psid=3b34be110&_ss=e
+Liquitex|412|Tinta Acrílica|Set Essentials|#EECE16|Amarillo Azo Medio|Yellow Medium Azo||https://eu.liquitex.com/products/acrylic-ink-set-6x30ml-essentials?_pos=4&_psq=acrylic+ink&_psid=3b34be110&_ss=e
+Liquitex|432|Tinta Acrílica|Set Essentials|#EFEFED|Blanco Titanio|Titanium White||https://eu.liquitex.com/products/acrylic-ink-set-6x30ml-essentials?_pos=4&_psq=acrylic+ink&_psid=3b34be110&_ss=e
+
+`;
+// =============================================================================================
+
+const SIN = "(Sin pack)";
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const P = DATOS.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+  const [marca, ref, serie, gama, hex, es, en, pack, link] = l.split("|");
+  return { marca, ref, serie, gama, hex, es, en, pack: pack || SIN, link,
+           txt: norm([marca, ref, serie, gama, es, en, pack].join(" ")) };
+});
+
+const $ = id => document.getElementById(id);
+
+function llenar(sel, primera, valores) {
+  sel.innerHTML = `<option value="">${primera}</option>` +
+    valores.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+}
+const unicos = campo => [...new Set(P.map(p => p[campo]))].sort((a, b) => a.localeCompare(b, "es"));
+
+llenar($("marca"), "Todas las marcas", unicos("marca"));
+llenar($("pack"), "Todos los packs", unicos("pack"));
+
+function pintar() {
+  const q = norm($("q").value.trim());
+  const m = $("marca").value, k = $("pack").value;
+  const r = P.filter(p => (!m || p.marca === m) && (!k || p.pack === k) && (!q || p.txt.includes(q)));
+  $("cnt").textContent = r.length + " de " + P.length + " pinturas";
+  $("lista").innerHTML = r.length? r.map(p => {
+    const color = /^#[0-9a-f]{6}$/i.test(p.hex)? p.hex: "#ffffff";
+    const link = /^https?:\/\//.test(p.link || "")? `<a class="ver" href="${esc(p.link)}" target="_blank" rel="noopener">Ver en web ›</a>`: "";
+    return `<div class="card">
+      <div class="sw" style="background:${color}"></div>
+      <div class="info">
+        <div class="es">${esc(p.es)}</div>
+        <div class="en">${esc(p.en)}</div>
+        <div class="meta">${esc(p.marca)} · ${esc(p.ref)} · ${esc(p.serie)}${p.gama? " · " + esc(p.gama): ""}</div>
+        ${p.pack!== SIN? `<span class="pack">${esc(p.pack)}</span>`: ""}${link}
+      </div></div>`;
+  }).join(""): '<div class="vacio">Sin resultados</div>';
+}
+
+["q", "marca", "pack"].forEach(id => $(id).addEventListener("input", pintar));
+pintar();
+</script>
+</body>
+</html>
