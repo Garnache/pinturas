@@ -14,7 +14,8 @@
   body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f3f4f6;color:#111827}
   header{position:sticky;top:0;background:#1f2937;color:#fff;padding:12px 12px 8px;
          padding-top:max(12px,env(safe-area-inset-top));z-index:10}
-  h1{margin:0 0 8px;font-size:20px}
+  h1{margin:0 0 8px;font-size:20px;display:flex;align-items:center;gap:8px}
+  .logo{width:30px;height:30px;border-radius:7px;display:block}
   input,select{width:100%;font-size:16px;padding:10px;border:0;border-radius:10px;background:#fff;color:#111827}
   .row{display:flex;gap:8px;margin-top:8px}
   #cnt{font-size:13px;opacity:.8;margin-top:8px}
@@ -65,7 +66,7 @@
 </head>
 <body>
 <header>
-  <h1>🎨 Pinturas</h1>
+  <h1><img class="logo" src="apple-touch-icon.png" alt="" width="30" height="30" onerror="this.style.display='none'"> Pinturas</h1>
   <input id="q" type="search" placeholder="Buscar nombre, referencia, serie…" autocomplete="off">
   <div class="row">
     <select id="marca"></select>
