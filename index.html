@@ -62,6 +62,10 @@
   .cerca .sw2{flex:0 0 34px;height:34px;border-radius:8px;border:1px solid rgba(0,0,0,.2)}
   .cerca small{display:block;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em}
   .nota{font-size:12px;color:#6b7280;margin-top:10px;line-height:1.4}
+  .fabs{margin-top:10px;border-top:1px dashed #d1d5db;padding-top:8px}
+  .fabt{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+  .fabr{margin-top:6px}
+  .ex{color:#15803d;font-weight:600}.mu{color:#15803d}.pa{color:#a16207}.ap{color:#6b7280}
 </style>
 </head>
 <body>
@@ -170,6 +174,10 @@ Liquitex|432|Tinta Acrílica|Set Essentials|#EFEFED|Blanco Titanio|Titanium Whit
 // =============================================================================================
 
 const SIN = "(Sin pack)";
+// Fabricantes que NO se ofrecen en "Mejor coincidencia por fabricante" (equivale a "no" en la hoja Constantes)
+const EXCLUIR_MARCAS = ["Liquitex"];
+// Distancia de color (0 = idéntico) para etiquetar el parecido
+const UMBRAL = { exacta: 3, muy: 25, parecida: 60 };
 const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -264,6 +272,28 @@ function masCercana(rgb) {
   return res;
 }
 
+const distColor = (a, b) => {
+  const rm = (a[0] + b[0]) / 2;
+  return Math.sqrt((2 + rm / 256) * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + (2 + (255 - rm) / 256) * (a[2] - b[2]) ** 2);
+};
+const etiquetaDist = d => d <= UMBRAL.exacta ? ["Exacta", "ex"] : d <= UMBRAL.muy ? ["Muy parecida", "mu"] :
+                          d <= UMBRAL.parecida ? ["Parecida", "pa"] : ["Aproximada", "ap"];
+const MARCAS_FAB = [...new Set(P.filter(p => p.rgb).map(p => p.marca))]
+  .filter(m => !EXCLUIR_MARCAS.some(x => x.toLowerCase() === m.toLowerCase()));
+
+// Mejor pintura de cada fabricante para un color
+function mejorPorMarca(rgb) {
+  return MARCAS_FAB.map(m => {
+    let best = null, bd = Infinity;
+    for (const p of P) {
+      if (p.marca !== m || !p.rgb) continue;
+      const d = distColor(rgb, p.rgb);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return { marca: m, p: best, d: bd };
+  }).filter(x => x.p);
+}
+
 const ESQUEMAS = [
   ["Color seleccionado", 0], ["Complementario", 180],
   ["Análogo (-30°)", -30], ["Análogo (+30°)", 30],
@@ -323,6 +353,12 @@ function abrir(i) {
         <div><small>${k === 0 ? "Esta pintura" : "Pintura más cercana"}</small>
         <b>${esc(c.es)}</b> / ${esc(c.en)}<br><span class="hex">${esc(c.marca)} · ${esc(c.ref)}</span></div>
       </div>` : ""}
+      <div class="fabs"><div class="fabt">Mejor coincidencia por fabricante</div>
+      ${mejorPorMarca(it.rgb).map(f => { const [et, cl] = etiquetaDist(f.d); return `<div class="cerca fabr" data-i="${f.p.i}">
+        <span class="sw2" style="background:${f.p.hex}"></span>
+        <div><small>${esc(f.marca)} · <span class="${cl}">${et}</span> (${Math.round(f.d)})</small>
+        <b>${esc(f.p.es)}</b> / ${esc(f.p.en)}<br><span class="hex">${esc(f.p.ref)}</span></div></div>`; }).join("")}
+      </div>
     </div>`;
   }).join("");
 
@@ -333,7 +369,7 @@ function abrir(i) {
     `Tono ${Math.round(h)}° · Saturación ${Math.round(s * 100)}% · Luminosidad ${Math.round(l * 100)}% (posición en la rueda: ${Math.round(aSel)}°)</div>` +
     (s < 0.1 ? `<div class="aviso">Aviso: es un color casi neutro (gris, blanco o negro). Los complementarios apenas se distinguen.</div>` : "") +
     rueda + filas +
-    `<div class="nota">Rueda de pintores (rojo-amarillo-azul). La pintura más cercana se calcula comparando solo el color en pantalla; el acabado (mate, metálico, transparente) puede ser distinto. Toca una pintura para ver su propia rueda.</div>`;
+    `<div class="nota">Rueda de pintores (rojo-amarillo-azul). La pintura más cercana se calcula comparando solo el color en pantalla; el acabado (mate, metálico, transparente) puede ser distinto. Por fabricante: el número entre paréntesis es la distancia de color (0 = idéntico; cuanto menor, más cercano). Se excluye: ${esc(EXCLUIR_MARCAS.join(', ') || 'ninguno')}. Toca una pintura para ver su propia rueda.</div>`;
 
   $("hoja").classList.add("abierta");
   $("hoja").setAttribute("aria-hidden", "false");
